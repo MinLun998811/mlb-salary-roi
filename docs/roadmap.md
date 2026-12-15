@@ -9,8 +9,9 @@
 - **目前已完成**：
   - `Phase 0`（專案骨架、Python 3.12 虛擬環境、CI 分層流程、Smoke Tests 與 GitHub 推送完成；詳見 [phase0_report.md](file:///C:/Users/a0975/.gemini/antigravity/scratch/mlb-salary-roi/docs/phase0_report.md)）。
   - `Phase 0.5`（真實資料來源實測盤點、架構定案與 `mlb-phase-gate` 三方獨立審查 **`Proceed`** 通過；詳見 [architecture.md](file:///C:/Users/a0975/.gemini/antigravity/scratch/mlb-salary-roi/docs/architecture.md) 與 [phase0_5_data_probe.md](file:///C:/Users/a0975/.gemini/antigravity/scratch/mlb-salary-roi/docs/phase0_5_data_probe.md)）。
+  - `Phase 1A`（ETL 與防資料洩漏規格書定案，經 `mlb-phase-gate` 三方獨立審查一致 **`Proceed`**；詳見 [phase1a_etl_spec.md](file:///C:/Users/a0975/.gemini/antigravity/scratch/mlb-salary-roi/docs/phase1a_etl_spec.md)）。
 - **目前進行中**：無。
-- **目前下一步**：進入 **Phase 1A（ETL 與防資料洩漏規格審查）**——依據 [architecture.md](file:///C:/Users/a0975/.gemini/antigravity/scratch/mlb-salary-roi/docs/architecture.md) 及 Phase 0.5 三位審查員所列非阻塞風險，產出 Parquet 資料表 DDL、`est_service_at_signing` 反推規則、2020 縮水賽季正規化、2017–2025 Statcast 缺失旗標與 ID 例外映射規格，完成後執行 `mlb-phase-gate` 審查。
+- **目前下一步**：進入 **Phase 1B（ETL 實作與分析底表建置）**——依據 [phase1a_etl_spec.md](file:///C:/Users/a0975/.gemini/antigravity/scratch/mlb-salary-roi/docs/phase1a_etl_spec.md) 於 `src/etl/` 實作擷取、清洗、ID 映射、2020 正規化與對帳管線，產出 `data/processed/*.parquet` 與 DuckDB 查詢層，實測輸出筆數、缺失率、2020–2026 全部 `210` 隊季 `< $1,000` 對帳與防資料洩漏測試，完成後執行 `mlb-phase-gate` 審查。
 
 ---
 
@@ -20,8 +21,8 @@
 | --- | --- | --- | --- | --- |
 | **Phase 0** | 專案骨架、環境與 CI 基礎 | ✅ 已完成 | 目錄骨架、`.venv`、CI、`tests/test_smoke.py`、`phase0_report.md` | `ruff` 0 錯誤、`pytest` 13 passed / 0 warnings、GitHub 推送完成 |
 | **Phase 0.5** | 架構定案與真實資料來源盤點 | ✅ 已完成 | 定案版 `docs/architecture.md`、`docs/phase0_5_data_probe.md` | 已通過 `mlb-phase-gate` 三角審查（`Proceed`） |
-| **Phase 1A** | ETL 與防洩漏規格審查 | ⏭️ 下一步 | 資料表 Schema DDL、ID 映射規則、防資料洩漏與對帳契約 | 需通過 `mlb-phase-gate` 審查（`Proceed`） |
-| **Phase 1B** | ETL 實作與分析底表建置 | ⏳ 待執行 | `src/etl/`、`data/processed/*.parquet`、DuckDB 查詢層與 ETL 測試 | `ruff` + `pytest`、筆數／缺失率、30 隊薪資對帳、防洩漏測試 + `mlb-phase-gate` |
+| **Phase 1A** | ETL 與防洩漏規格審查 | ✅ 已完成 | `docs/phase1a_etl_spec.md`（8 張 DDL、ID 映射與契約測試規格） | 已通過 `mlb-phase-gate` 三角審查（`Proceed`） |
+| **Phase 1B** | ETL 實作與分析底表建置 | ⏭️ 下一步 | `src/etl/`、`data/processed/*.parquet`、DuckDB 查詢層與 ETL 測試 | `ruff` + `pytest`、筆數／缺失率、30 隊薪資對帳、防洩漏測試 + `mlb-phase-gate` |
 | **Phase 2** | 雙軌建模、SHAP 與 2026 外推驗證 | ⏳ 待執行 | `src/modeling/`、`src/analytics/`、`data/artifacts/`、模型與驗證報告 | `ruff` + `pytest`、2026 時間外推指標、SHAP 加總誤差 `< $1,000` + `mlb-phase-gate` |
 | **Phase 3** | Streamlit 儀表板與瀏覽器巡檢 | ⏳ 待執行 | `app/`、`app/pages/` 繁體中文儀表板與端到端報告 | `ruff` + `pytest`、本機 `:8501` `/browser` 巡檢無錯 + `mlb-phase-gate` |
 
@@ -41,16 +42,13 @@
   - 實測盤點報告 [phase0_5_data_probe.md](file:///C:/Users/a0975/.gemini/antigravity/scratch/mlb-salary-roi/docs/phase0_5_data_probe.md)（實測 30 隊 RosterResource、Leaders `qual=0`、Savant、Chadwick Register、Spotrac 稽核與 LAD/TBR/NYY `$0` 誤差對帳）。
 - **審查結論**：經 `mlb-phase-gate` 三方獨立複審一致裁決 **`Proceed`**（無阻塞項），並將 2020–2025 覆蓋度、Savant 缺值旗標、`est_service_at_signing` 反推與 2020 縮水賽季正規化納入 Phase 1A 規格細化重點。
 
-### Phase 1A：ETL 與防資料洩漏規格審查（⏭️ 下一步）
+### Phase 1A：ETL 與防資料洩漏規格審查（✅ 已完成）
 - **目標**：將定案架構轉化為可落地測試的資料表 Schema 與轉換契約，在實作 ETL 前先通過規格審查。
 - **主要交付物**：
-  - Parquet 底表 Schema 定義（球員維度表、表現特徵表、合約與薪資事實表、30 隊基準對帳表）。
-  - 跨來源球員 ID 映射策略（處理改名、同名、新秀與二刀流）。
-  - 防資料洩漏與資料品質測試規格（`feature_season < signing_year`、缺失值容許策略）。
-- **驗收門檻**：
-  - 通過 `mlb-phase-gate` 審查取得 `Proceed` 裁決，確認無潛在未來資訊洩漏或薪資雙重計算漏洞。
+  - [phase1a_etl_spec.md](file:///C:/Users/a0975/.gemini/antigravity/scratch/mlb-salary-roi/docs/phase1a_etl_spec.md)（涵蓋 E1–E6 擷取與 `pageitems=200` 分頁、8 張 Parquet DDL、`est_service_at_signing` 172 天制反推公式、4 層 ID 映射與孤兒表、2020 `2.7` 倍僅縮放累積項規則、`CLUB OPTION` 過濾與 `estOtherPreArb` 防重複公式、以及自動化契約測試藍圖）。
+- **審查結論**：經 `mlb-phase-gate` 三方獨立審查一致裁決 **`Proceed`**（0 阻塞項），並將 `fact_team_payroll_lines` 唯一 `line_id`、Leaders `ind=1` 轉隊去重檢查、CI 測試分層與 `train_2020_2025` 對稱斷言納入 Phase 1B 實作細則。
 
-### Phase 1B：ETL 實作與分析底表建置（⏳ 待執行）
+### Phase 1B：ETL 實作與分析底表建置（⏭️ 下一步）
 - **目標**：於 `src/etl/` 完成模組化 ETL 管線，產出真實、可對帳的 DuckDB + Parquet 分析底表。
 - **主要交付物**：
   - `src/etl/` 擷取、清洗、ID 對映、通膨／CBT 校正與 Parquet 寫入模組。
@@ -94,3 +92,4 @@
 | 2026-12-14 | Phase 0 實作與驗證完成 | `13 passed, 0 warnings`，詳見 `docs/phase0_report.md` |
 | 2026-12-15 | GitHub 首次推送與導航系統建置 | 完成 Git 初始化與遠端推送；建立 `roadmap.md`、`architecture.md` 骨架與 `mlb-phase-gate` Skill |
 | 2026-12-15 | Phase 0.5 定案與 `mlb-phase-gate` 審查通過 | 完成資料源實測（30 隊全數 HTTP 200、LAD/TBR/NYY `$0` 對帳誤差）；經三方審查先 `Revise` 修訂後複審全數 **`Proceed`**，下一步推進至 Phase 1A |
+| 2026-12-15 | Phase 1A 規格定案與 `mlb-phase-gate` 審查通過 | 產出 `docs/phase1a_etl_spec.md`；經三方審查一致 **`Proceed`**（0 阻塞項），下一步推進至 Phase 1B |
