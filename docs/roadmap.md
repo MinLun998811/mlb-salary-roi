@@ -1,0 +1,96 @@
+# 專案里程碑與開發路線圖（Project Roadmap）
+
+> **使用說明**：每次新對話開工前，請先閱讀 [architecture.md](file:///C:/Users/a0975/.gemini/antigravity/scratch/mlb-salary-roi/docs/architecture.md) 與本文件；每次完成階段審查並取得 `Proceed` 後，必須立即更新本文件的階段狀態與「目前下一步」。
+
+---
+
+## 目前進度與下一步
+
+- **目前已完成**：`Phase 0`（專案骨架、Python 3.12 虛擬環境、CI 分層流程、Smoke Tests 與 GitHub 首次推送完成；詳見 [phase0_report.md](file:///C:/Users/a0975/.gemini/antigravity/scratch/mlb-salary-roi/docs/phase0_report.md)）。
+- **目前進行中**：無。
+- **目前下一步**：進入 **Phase 0.5（架構定案與真實資料來源可行性盤點）**，實測確認真實薪資／合約／Statcast 資料源可取得性，補完 `docs/architecture.md` 關鍵口徑（2026 通膨指數、CBT AAV、二刀流規則、時間切分規格），完成後呼叫 `mlb-phase-gate` 進行多角色審查。
+
+---
+
+## 里程碑總覽
+
+| 階段 | 階段名稱 | 狀態 | 核心交付物 | 階段審查門檻 |
+| --- | --- | --- | --- | --- |
+| **Phase 0** | 專案骨架、環境與 CI 基礎 | ✅ 已完成 | 目錄骨架、`.venv`、CI、`tests/test_smoke.py`、`phase0_report.md` | `ruff` 0 錯誤、`pytest` 13 passed / 0 warnings、GitHub 推送完成 |
+| **Phase 0.5** | 架構定案與真實資料來源盤點 | ⏭️ 下一步 | 定案版 `docs/architecture.md`、外部資料源實測紀錄 | 需通過 `mlb-phase-gate` 審查（`Proceed`） |
+| **Phase 1A** | ETL 與防洩漏規格審查 | ⏳ 待執行 | 資料表 Schema、ID 映射規則、防資料洩漏與對帳契約 | 需通過 `mlb-phase-gate` 審查（`Proceed`） |
+| **Phase 1B** | ETL 實作與分析底表建置 | ⏳ 待執行 | `src/etl/`、`data/processed/*.parquet`、DuckDB 查詢層與 ETL 測試 | `ruff` + `pytest`、筆數／缺失率、30 隊薪資對帳、防洩漏測試 + `mlb-phase-gate` |
+| **Phase 2** | 雙軌建模、SHAP 與 2026 外推驗證 | ⏳ 待執行 | `src/modeling/`、`src/analytics/`、`data/artifacts/`、模型與驗證報告 | `ruff` + `pytest`、2026 時間外推指標、SHAP 加總誤差 `< $1,000` + `mlb-phase-gate` |
+| **Phase 3** | Streamlit 儀表板與瀏覽器巡檢 | ⏳ 待執行 | `app/`、`app/pages/` 繁體中文儀表板與端到端報告 | `ruff` + `pytest`、本機 `:8501` `/browser` 巡檢無錯 + `mlb-phase-gate` |
+
+---
+
+## 各階段詳細規格與驗收門檻
+
+### Phase 0：專案骨架、環境與 CI 基礎（✅ 已完成）
+- **目標**：建立模組化專案結構、Python 3.12 本機虛擬環境、GitHub Actions CI 與基礎 Smoke Tests。
+- **主要交付物**：[pyproject.toml](file:///C:/Users/a0975/.gemini/antigravity/scratch/mlb-salary-roi/pyproject.toml)、[requirements.txt](file:///C:/Users/a0975/.gemini/antigravity/scratch/mlb-salary-roi/requirements.txt)、[requirements-lock.txt](file:///C:/Users/a0975/.gemini/antigravity/scratch/mlb-salary-roi/requirements-lock.txt)、[ci.yml](file:///C:/Users/a0975/.gemini/antigravity/scratch/mlb-salary-roi/.github/workflows/ci.yml)、[test_smoke.py](file:///C:/Users/a0975/.gemini/antigravity/scratch/mlb-salary-roi/tests/test_smoke.py)、[phase0_report.md](file:///C:/Users/a0975/.gemini/antigravity/scratch/mlb-salary-roi/docs/phase0_report.md)。
+- **實際驗證結果**：`ruff check .`（exit code 0）、`pytest -v`（13 passed, 0 warnings, exit code 0）、Statcast `2024-04-15` 實測回傳 4,362 筆並寫入快取、Git 倉儲已推送至 GitHub `main` 分支。
+
+### Phase 0.5：架構定案與真實資料來源可行性盤點（⏭️ 下一步）
+- **目標**：在寫入正式 ETL 程式碼前，實際探勘並驗證所有真實 MLB 表現與薪資資料來源，消除口徑歧義。
+- **主要交付物**：
+  - 補完 [architecture.md](file:///C:/Users/a0975/.gemini/antigravity/scratch/mlb-salary-roi/docs/architecture.md) 中所有 `[待 Phase 0.5 / 1A 定案]` 章節。
+  - 資料來源實測摘要（確認 Statcast / FanGraphs / BBRef 與真實薪資、CBT AAV、2026 現役薪資來源的實際可用性、欄位與授權／存取穩定度）。
+- **驗收門檻**：
+  - 嚴禁假設不存在或未驗證之欄位；所有來源須在本機實測可讀取。
+  - 明確定義：2026 等值美元通膨換算公式、延遲付款 CBT AAV 口徑、二刀流合併估值與防重複計薪規則、簽約前賽季切分規則。
+  - 通過 `mlb-phase-gate` 三角獨立審查（`Proceed`）。
+
+### Phase 1A：ETL 與防資料洩漏規格審查（⏳ 待執行）
+- **目標**：將定案架構轉化為可落地測試的資料表 Schema 與轉換契約，在實作 ETL 前先通過規格審查。
+- **主要交付物**：
+  - Parquet 底表 Schema 定義（球員維度表、表現特徵表、合約與薪資事實表、30 隊基準對帳表）。
+  - 跨來源球員 ID 映射策略（處理改名、同名、新秀與二刀流）。
+  - 防資料洩漏與資料品質測試規格（`feature_season < signing_year`、缺失值容許策略）。
+- **驗收門檻**：
+  - 通過 `mlb-phase-gate` 審查取得 `Proceed` 裁決，確認無潛在未來資訊洩漏或薪資雙重計算漏洞。
+
+### Phase 1B：ETL 實作與分析底表建置（⏳ 待執行）
+- **目標**：於 `src/etl/` 完成模組化 ETL 管線，產出真實、可對帳的 DuckDB + Parquet 分析底表。
+- **主要交付物**：
+  - `src/etl/` 擷取、清洗、ID 對映、通膨／CBT 校正與 Parquet 寫入模組。
+  - `data/processed/` Parquet 檔案與 DuckDB 查詢層。
+  - `tests/` ETL 單元測試、防洩漏檢查與 30 隊總薪資對帳測試。
+- **驗收門檻（Hard Gates）**：
+  - `ruff check .` 與 `pytest -v` 全部通過（exit code 0）。
+  - 輸出完整資料筆數、各欄位缺失率、**30 隊總薪資對帳結果**、防洩漏驗證結果。
+  - 通過 `mlb-phase-gate` 審查（`Proceed`）。
+
+### Phase 2：雙軌建模、SHAP 解釋與 2026 時間外推驗證（⏳ 待執行）
+- **目標**：分別建立野手與投手估值模型、計算 ROI 與 SHAP 價值拆解，並完成嚴格 2026 時間外推驗證。
+- **主要交付物**：
+  - `src/modeling/` 野手與投手雙軌訓練／推論／SHAP 模組。
+  - `src/analytics/` 球員與 30 隊 ROI 彙總分析模組。
+  - `data/artifacts/` 模型產物、2026 估值明細與 SHAP 對帳報表。
+  - `tests/` 模型防洩漏測試、雙軌與二刀流測試、SHAP 加總誤差 `< $1,000` 測試。
+- **驗收門檻（Hard Gates）**：
+  - `ruff check .` 與 `pytest -v` 全部通過（exit code 0）。
+  - 訓練特徵嚴格來自簽約前賽季；2026 驗證嚴格採時間外推。
+  - **SHAP 加總對帳誤差小於 1,000 美元**（`base_value + sum(shap_values)` 與預測值比對）。
+  - 30 隊總薪資與預測總價值對帳完整輸出。
+  - 通過 `mlb-phase-gate` 審查（`Proceed`）。
+
+### Phase 3：Streamlit 互動儀表板與瀏覽器巡檢（⏳ 待執行）
+- **目標**：打造繁體中文互動式 Streamlit 儀表板，並完成本機實機瀏覽器全分頁巡檢。
+- **主要交付物**：
+  - `app/` 主入口與 `app/pages/` 各分析分頁（DuckDB + Parquet 查詢、`plotly` 互動圖表、繁體中文解釋文案）。
+  - UI 端到端驗證報告（含螢幕截圖或 Console 檢查結果）。
+- **驗收門檻（Hard Gates）**：
+  - `ruff check .` 與 `pytest -v` 全部通過（exit code 0）。
+  - 本機啟動 `http://localhost:8501`，使用 `/browser` 巡檢**所有分頁**、確認無紅字例外與 Console Error，並實測篩選與滑桿互動正常。
+  - 通過最終 `mlb-phase-gate` 審查（`Proceed`）。
+
+---
+
+## 進度更新紀錄（Change Log）
+
+| 日期 | 事件 | 備註 |
+| --- | --- | --- |
+| 2026-12-14 | Phase 0 實作與驗證完成 | `13 passed, 0 warnings`，詳見 `docs/phase0_report.md` |
+| 2026-12-15 | GitHub 首次推送與導航系統建置 | 完成 Git 初始化與遠端推送；建立 `roadmap.md`、`architecture.md` 骨架與 `mlb-phase-gate` Skill |
