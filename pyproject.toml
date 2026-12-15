@@ -15,7 +15,10 @@ select = ["E", "F", "I", "B", "UP"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-markers = ["network: 需要外部網路連線的測試"]
+markers = [
+    "network: 需要外部網路連線的測試",
+    "processed_data: 需要本機 data/processed Parquet 底表的契約測試",
+]
 addopts = "-ra"
 filterwarnings = [
     "ignore:The convert_string keyword in DataFrame.convert_dtypes is deprecated:DeprecationWarning:pybaseball",

@@ -27,7 +27,7 @@ jobs:
         run: ruff check .
 
       - name: Run unit tests (offline)
-        run: pytest -v -m "not network"
+        run: pytest -v -m "not network and not processed_data"
 
   network-smoke-tests:
     runs-on: ubuntu-latest
