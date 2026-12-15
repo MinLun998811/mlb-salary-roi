@@ -1,0 +1,12 @@
+pybaseball>=2.2.7
+duckdb>=2.0
+pyarrow>=26.0
+pandas>=3.1
+numpy>=2.5
+scikit-learn>=1.10
+lightgbm>=4.7
+shap>=0.54
+streamlit>=1.68
+plotly>=7.2
+pytest>=9.2
+ruff>=0.17
